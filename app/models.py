@@ -1,5 +1,5 @@
 """Data models. Note is the database table; the others shape API input and output."""
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Optional
 
 from sqlmodel import Field, SQLModel
@@ -38,3 +38,18 @@ class NoteRead(NoteBase):
     summary: Optional[str]
     created_at: datetime
     updated_at: datetime
+
+
+class Deadline(SQLModel, table=True):
+    """A due date the AI found in a lecture, like "Exam 2, next friday ay 5 pm"."""
+    id: Optional[int] = Field(default=None, primary_key=True)
+    note_id: int = Field(foreign_key="note.id", index=True)
+    title: str = Field(max_length=200)
+    due_date: Optional[date] = None
+
+class DeadlineRead(SQLModel):
+    id: int
+    note_id: int
+    title: str
+    due_date: Optional[date]
+    course: str

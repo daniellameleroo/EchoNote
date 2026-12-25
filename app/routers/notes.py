@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlmodel import Session, select
 
 from app.db import get_session
-from app.models import Note, NoteCreate, NoteRead, NoteUpdate, utc_now
+from app.models import Deadline, Note, NoteCreate, NoteRead, NoteUpdate, utc_now
 from app.services.summarizer import Summarizer, get_summarizer
 
 router = APIRouter(prefix="/api/notes", tags=["notes"])
@@ -70,6 +70,8 @@ def delete_note(note_id: int, session: Session = Depends(get_session)):
     note = session.get(Note, note_id)
     if not note:
         raise HTTPException(status_code=404, detail="Note not found")
+    for deadline in session.exec(select(Deadline).where(Deadline.note_id == note.id)).all():
+        session.delete(deadline)
     session.delete(note)
     session.commit()
     return Response(status_code=204)
@@ -88,13 +90,20 @@ def summarize_note(
         raise HTTPException(status_code=400, detail="This note has no text to summarize")
 
     try:
-        key_points = summarizer.summarize(note.transcript)
+        analysis = summarizer.analyze(note.transcript, note.created_at.date())
     except Exception as err:
         print("Summary error:", repr(err))
         raise HTTPException(status_code=502, detail="The summary service failed. Try again.")
 
-    note.summary = "\n".join(key_points)  # one key point per line
+    note.summary = "\n".join(analysis.key_points)  # one key point per line
     note.updated_at = utc_now()
+
+    # Replace any deadlines from an earlier summary of this note
+    for old in session.exec(select(Deadline).where(Deadline.note_id == note.id)).all():
+        session.delete(old)
+    for found in analysis.deadlines:
+        session.add(Deadline(note_id=note.id, title=found.title, due_date=found.due_date))
+
     session.add(note)
     session.commit()
     session.refresh(note)
