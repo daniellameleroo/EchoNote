@@ -7,13 +7,12 @@ from dotenv import load_dotenv
 load_dotenv()  # read .env before anything uses the settings
 
 from fastapi import FastAPI  # noqa: E402
-from fastapi.responses import FileResponse  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 
 from app.db import init_db  # noqa: E402
 from app.routers import captions, deadlines, notes  # noqa: E402
 
-STATIC_DIR = Path(__file__).parent / "static"
+FRONTEND_DIST = Path(__file__).parent.parent / "frontend" / "dist"
 
 
 @asynccontextmanager
@@ -22,11 +21,10 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="EchoNote", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="EchoNote", version="1.0.0", lifespan=lifespan)
 app.include_router(notes.router)
 app.include_router(captions.router)
 app.include_router(deadlines.router)
-app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
 @app.get("/api/health")
@@ -34,6 +32,7 @@ def health():
     return {"status": "ok"}
 
 
-@app.get("/", include_in_schema=False)
-def index():
-    return FileResponse(STATIC_DIR / "index.html")
+# Serve the built React app (run `npm run build` in frontend/ first).
+# This goes last so the /api routes above take priority.
+if FRONTEND_DIST.exists():
+    app.mount("/", StaticFiles(directory=FRONTEND_DIST, html=True), name="frontend")

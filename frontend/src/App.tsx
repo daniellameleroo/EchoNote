@@ -27,9 +27,16 @@ export default function App() {
     }
   }
 
+  // Load notes and deadlines once when the page opens
   useEffect(() => {
-    loadNotes();
-    loadDeadlines();
+    let ignore = false; // stops updates if the page closes before the data arrives
+    getNotes()
+      .then((data) => { if (!ignore) setNotes(data); })
+      .catch((err) => setStatus(`Could not load notes. ${(err as Error).message}`));
+    getDeadlines()
+      .then((data) => { if (!ignore) setDeadlines(data); })
+      .catch(() => {});
+    return () => { ignore = true; };
   }, []);
 
   async function loadDeadlines() {
