@@ -1,0 +1,74 @@
+"""CRUD endpoints for lecture notes."""
+from typing import Optional
+from sqlalchemy import or_
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from sqlmodel import Session, select
+
+from app.db import get_session
+from app.models import Note, NoteCreate, NoteRead, NoteUpdate, utc_now
+
+router = APIRouter(prefix="/api/notes", tags=["notes"])
+
+
+@router.post("", response_model=NoteRead, status_code=201)
+def create_note(data: NoteCreate, session: Session = Depends(get_session)):
+    note = Note.model_validate(data)
+    session.add(note)
+    session.commit()
+    session.refresh(note)
+    return note
+
+
+@router.get("", response_model=list[NoteRead])
+def list_notes(
+    course: Optional[str] = None,
+    q: Optional[str] = Query(default=None, description="Search text in title or transcript"),
+    session: Session = Depends(get_session),
+):
+    statement = select(Note)
+    if course:
+        statement = statement.where(Note.course == course)
+
+    if q: 
+        statement = statement.where(
+            or_(
+                Note.title.ilike(f"%{q}%"),
+                Note.transcript.ilike(f"%{q}%"),
+            )
+        )
+
+
+    statement = statement.order_by(Note.created_at.desc())
+    return session.exec(statement).all()
+
+
+@router.get("/{note_id}", response_model=NoteRead)
+def get_note(note_id: int, session: Session = Depends(get_session)):
+    note = session.get(Note, note_id)
+    if not note:
+        raise HTTPException(status_code=404, detail="Note not found")
+    return note
+
+
+@router.patch("/{note_id}", response_model=NoteRead)
+def update_note(note_id: int, data: NoteUpdate, session: Session = Depends(get_session)):
+    note = session.get(Note, note_id)
+    if not note:
+        raise HTTPException(status_code=404, detail="Note not found")
+    note.sqlmodel_update(data.model_dump(exclude_unset=True))
+    note.updated_at = utc_now()
+    session.add(note)
+    session.commit()
+    session.refresh(note)
+    return note
+
+
+@router.delete("/{note_id}", status_code=204)
+def delete_note(note_id: int, session: Session = Depends(get_session)):
+    note = session.get(Note, note_id)
+    if not note:
+        raise HTTPException(status_code=404, detail="Note not found")
+    session.delete(note)
+    session.commit()
+    return Response(status_code=204)
