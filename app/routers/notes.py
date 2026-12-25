@@ -7,6 +7,7 @@ from sqlmodel import Session, select
 
 from app.db import get_session
 from app.models import Note, NoteCreate, NoteRead, NoteUpdate, utc_now
+from app.services.summarizer import Summarizer, get_summarizer
 
 router = APIRouter(prefix="/api/notes", tags=["notes"])
 
@@ -72,3 +73,29 @@ def delete_note(note_id: int, session: Session = Depends(get_session)):
     session.delete(note)
     session.commit()
     return Response(status_code=204)
+
+@router.post("/{note_id}/summary", response_model=NoteRead)
+def summarize_note(
+    note_id: int,
+    session: Session = Depends(get_session),
+    summarizer: Summarizer = Depends(get_summarizer),
+):
+    note = session.get(Note, note_id)
+    if not note:
+        raise HTTPException(status_code=404, detail="Note not found")
+
+    if not note.transcript.strip():
+        raise HTTPException(status_code=400, detail="This note has no text to summarize")
+
+    try:
+        key_points = summarizer.summarize(note.transcript)
+    except Exception as err:
+        print("Summary error:", repr(err))
+        raise HTTPException(status_code=502, detail="The summary service failed. Try again.")
+
+    note.summary = "\n".join(key_points)  # one key point per line
+    note.updated_at = utc_now()
+    session.add(note)
+    session.commit()
+    session.refresh(note)
+    return note

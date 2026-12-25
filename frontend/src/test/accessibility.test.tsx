@@ -20,7 +20,9 @@ const sampleNote: Note = {
 
 describe("automated accessibility checks (axe)", () => {
   it("note list has no accessibility violations", async () => {
-    const { container } = render(<NoteList notes={[sampleNote]} onDelete={() => {}} />);
+    const { container } = render(
+      <NoteList notes={[sampleNote]} onDelete={() => {}} onSummarize={() => {}} summarizingId={null} />
+    );
     expect(await axe(container)).toHaveNoViolations();
   });
 
@@ -37,7 +39,9 @@ describe("automated accessibility checks (axe)", () => {
 
 describe("screen reader and keyboard behavior", () => {
   it("delete button says which note it deletes", () => {
-    render(<NoteList notes={[sampleNote]} onDelete={() => {}} />);
+    render(
+      <NoteList notes={[sampleNote]} onDelete={() => {}} onSummarize={() => {}} summarizingId={null} />
+    );
     expect(screen.getByRole("button", { name: "Delete note: Binary search trees" })).toBeInTheDocument();
   });
 

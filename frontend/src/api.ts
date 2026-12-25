@@ -48,3 +48,6 @@ export async function transcribeClip(audio: Blob): Promise<string> {
   const data = await request<{ text: string }>("/api/captions", { method: "POST", body: form });
   return data.text;
 }
+export function summarizeNote(id: number): Promise<Note> {
+  return request<Note>(`/api/notes/${id}/summary`, { method: "POST" });
+}

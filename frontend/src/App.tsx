@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { createNote, deleteNote, getNotes, type Note, type NoteInput } from "./api";
+import { createNote, deleteNote, getNotes, summarizeNote, type Note, type NoteInput } from "./api";
 import DisplaySettings from "./components/DisplaySettings";
 import LiveCaptions from "./components/LiveCaptions";
 import Logo from "./components/Logo";
@@ -15,6 +15,7 @@ export default function App() {
   const deleteTimer = useRef<number | undefined>(undefined);
   const undoButton = useRef<HTMLButtonElement>(null);
   const notesHeading = useRef<HTMLHeadingElement>(null);
+  const [summarizingId, setSummarizingId] = useState<number | null>(null);
 
   async function loadNotes(q = "") {
     try {
@@ -63,6 +64,20 @@ export default function App() {
     setPendingDelete(null);
     loadNotes(search);
     notesHeading.current?.focus();
+  }
+    async function handleSummarize(note: Note) {
+    setSummarizingId(note.id);
+    setStatus(`Summarizing "${note.title}"…`);
+    try {
+      const updated = await summarizeNote(note.id);
+      // Replace just this note in the list
+      setNotes((prev) => prev.map((n) => (n.id === updated.id ? updated : n)));
+      setStatus(`Key points ready for "${note.title}".`);
+    } catch (err) {
+      setStatus(`Could not summarize. ${(err as Error).message}`);
+    } finally {
+      setSummarizingId(null);
+    }
   }
 
   // Put keyboard focus on Undo right after a delete, so it's one Enter away
@@ -115,8 +130,8 @@ export default function App() {
           )}
 
           <NoteForm onSave={handleSave} />
-          <NoteList notes={visibleNotes} onDelete={handleDelete} />
-        </section>
+          <NoteList notes={visibleNotes} onDelete={handleDelete} onSummarize={handleSummarize}
+            summarizingId={summarizingId} />        </section>
       </main>
        {pendingDelete && (
         <div className="undo-bar" role="status">
