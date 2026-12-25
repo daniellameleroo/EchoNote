@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 
 from app.db import init_db  # noqa: E402
-from app.routers import notes  # noqa: E402
+from app.routers import captions, notes  # noqa: E402
 
 STATIC_DIR = Path(__file__).parent / "static"
 
@@ -24,6 +24,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="EchoNote", version="0.1.0", lifespan=lifespan)
 app.include_router(notes.router)
+app.include_router(captions.router)
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
