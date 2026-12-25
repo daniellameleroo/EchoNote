@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { transcribeClip } from "../api";
 
-const CLIP_MS = 4000; 
+const CLIP_MS = 4000;
 
 function pickMimeType(): string {
   const options = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"];
@@ -32,7 +32,7 @@ export function useCaptions(onError: (message: string) => void) {
     recorder.ondataavailable = (e) => chunks.push(e.data);
     recorder.onstop = () => {
       sendClip(new Blob(chunks, { type: recorder.mimeType }));
-      if (activeRef.current) recordClip(); 
+      if (activeRef.current) recordClip();
     };
     recorderRef.current = recorder;
     recorder.start();
@@ -58,8 +58,9 @@ export function useCaptions(onError: (message: string) => void) {
     setIsRecording(false);
   }
 
-  function clear(){
+  function clear() {
     setCaptions([]);
-    }
+  }
+
   return { captions, isRecording, start, stop, clear };
 }

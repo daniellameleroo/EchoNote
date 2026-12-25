@@ -1,28 +1,27 @@
+// Types that match the FastAPI models in app/models.py
 export interface Note {
-    id: number;
-    title: string;
-    course: string;
-    transcript: string;
-    summary: string | null;
-    created_at: string;
-    updated_at: string;
+  id: number;
+  title: string;
+  course: string;
+  transcript: string;
+  summary: string | null;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface NoteInput {
-    title: string;
-    course: string;
-    transcript: string;
+  title: string;
+  course: string;
+  transcript: string;
 }
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
-    const response = await fetch(path, options);
-    if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        throw new Error(body.detail ?? 'Request failed (${response.status})');
-    }
-    return (response.status === 204 ? null : await response.json()) as T;
-
-
+  const response = await fetch(path, options);
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new Error(body.detail ?? `Request failed (${response.status})`);
+  }
+  return (response.status === 204 ? null : await response.json()) as T;
 }
 
 export function getNotes(q = ""): Promise<Note[]> {
@@ -46,9 +45,6 @@ export async function transcribeClip(audio: Blob): Promise<string> {
   const ext = audio.type.includes("mp4") ? "m4a" : "webm";
   const form = new FormData();
   form.append("audio", audio, `clip.${ext}`);
-  const data = await request<{ text: string }>("/api/captions", {
-    method: "POST",
-    body: form,
-  });
+  const data = await request<{ text: string }>("/api/captions", { method: "POST", body: form });
   return data.text;
 }
