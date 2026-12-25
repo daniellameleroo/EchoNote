@@ -26,7 +26,7 @@ export default function NoteList({ notes, onDelete }: Props) {
           </p>
           <h3>{note.title}</h3>
           <p className="note-text">{note.transcript || "No text yet."}</p>
-          <button type="button" className="text-button small" onClick={() => onDelete(note)}
+          <button type="button" className="small-button" onClick={() => onDelete(note)}
             aria-label={`Delete note: ${note.title}`}>
             Delete
           </button>

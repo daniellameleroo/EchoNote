@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createNote, deleteNote, getNotes, type Note, type NoteInput } from "./api";
 import DisplaySettings from "./components/DisplaySettings";
 import LiveCaptions from "./components/LiveCaptions";
@@ -11,6 +11,10 @@ export default function App() {
   const [search, setSearch] = useState("");
   const [course, setCourse] = useState("All");
   const [status, setStatus] = useState("");
+  const [pendingDelete, setPendingDelete] = useState<Note | null>(null);
+  const deleteTimer = useRef<number | undefined>(undefined);
+  const undoButton = useRef<HTMLButtonElement>(null);
+  const notesHeading = useRef<HTMLHeadingElement>(null);
 
   async function loadNotes(q = "") {
     try {
@@ -41,11 +45,30 @@ export default function App() {
     }
   }
 
-  async function handleDelete(note: Note) {
-    await deleteNote(note.id);
-    setStatus(`Deleted "${note.title}".`);
-    loadNotes(search);
+  function handleDelete(note: Note) {
+    // Hide the note right away, but wait 6 seconds before really deleting it
+    setNotes((prev) => prev.filter((n) => n.id !== note.id));
+    setPendingDelete(note);
+    window.clearTimeout(deleteTimer.current);
+    deleteTimer.current = window.setTimeout(async () => {
+      await deleteNote(note.id);
+      setPendingDelete(null);
+      // If focus was on the Undo button, move it somewhere sensible
+      if (document.activeElement === undoButton.current) notesHeading.current?.focus();
+    }, 6000);
   }
+
+  function undoDelete() {
+    window.clearTimeout(deleteTimer.current);
+    setPendingDelete(null);
+    loadNotes(search);
+    notesHeading.current?.focus();
+  }
+
+  // Put keyboard focus on Undo right after a delete, so it's one Enter away
+  useEffect(() => {
+    if (pendingDelete) undoButton.current?.focus();
+  }, [pendingDelete]);
 
   const courses = ["All", ...new Set(notes.map((n) => n.course))];
   const visibleNotes = course === "All" ? notes : notes.filter((n) => n.course === course);
@@ -73,8 +96,7 @@ export default function App() {
 
         <section className="notes" aria-labelledby="notes-heading">
           <div className="notes-top">
-            <h2 id="notes-heading">My notes</h2>
-            <form role="search" className="search" onSubmit={(e) => { e.preventDefault(); loadNotes(search.trim()); }}>
+            <h2 id="notes-heading" ref={notesHeading} tabIndex={-1}>My notes</h2>            <form role="search" className="search" onSubmit={(e) => { e.preventDefault(); loadNotes(search.trim()); }}>
               <label htmlFor="search" className="visually-hidden">Search notes</label>
               <input id="search" type="search" placeholder="Search your notes" value={search}
                 onChange={(e) => setSearch(e.target.value)} />
@@ -96,7 +118,12 @@ export default function App() {
           <NoteList notes={visibleNotes} onDelete={handleDelete} />
         </section>
       </main>
-
+       {pendingDelete && (
+        <div className="undo-bar" role="status">
+          <span>Deleted "{pendingDelete.title}".</span>
+          <button type="button" ref={undoButton} onClick={undoDelete}>Undo</button>
+        </div>
+      )}
       <p role="status" aria-live="polite" className="toast">{status}</p>
     </>
   );
