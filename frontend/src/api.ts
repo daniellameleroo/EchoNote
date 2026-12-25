@@ -51,3 +51,15 @@ export async function transcribeClip(audio: Blob): Promise<string> {
 export function summarizeNote(id: number): Promise<Note> {
   return request<Note>(`/api/notes/${id}/summary`, { method: "POST" });
 }
+
+export interface Deadline {
+    id: number;
+    note_id: number; 
+    title: string;
+    due_date: string | null;
+    course: string;
+
+}
+export function getDeadlines(): Promise<Deadline[]> {
+    return request<Deadline[]>("/api/deadlines");
+}

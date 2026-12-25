@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { createNote, deleteNote, getNotes, summarizeNote, type Note, type NoteInput } from "./api";
+import { createNote, deleteNote, getDeadlines, getNotes, summarizeNote, type Deadline, type Note, type NoteInput } from "./api";
+import UpcomingDeadlines from "./components/UpcomingDeadlines";
 import DisplaySettings from "./components/DisplaySettings";
 import LiveCaptions from "./components/LiveCaptions";
 import Logo from "./components/Logo";
@@ -16,6 +17,7 @@ export default function App() {
   const undoButton = useRef<HTMLButtonElement>(null);
   const notesHeading = useRef<HTMLHeadingElement>(null);
   const [summarizingId, setSummarizingId] = useState<number | null>(null);
+  const [deadlines, setDeadlines] = useState<Deadline[]>([]);
 
   async function loadNotes(q = "") {
     try {
@@ -27,8 +29,16 @@ export default function App() {
 
   useEffect(() => {
     loadNotes();
+    loadDeadlines();
   }, []);
 
+  async function loadDeadlines() {
+    try {
+      setDeadlines(await getDeadlines());
+    } catch {
+      // Deadlines are extra; if they fail to load, the rest of the app still works
+    }
+  }
   // Hide the status message after a few seconds
   useEffect(() => {
     if (!status) return;
@@ -53,6 +63,7 @@ export default function App() {
     window.clearTimeout(deleteTimer.current);
     deleteTimer.current = window.setTimeout(async () => {
       await deleteNote(note.id);
+      loadDeadlines();
       setPendingDelete(null);
       // If focus was on the Undo button, move it somewhere sensible
       if (document.activeElement === undoButton.current) notesHeading.current?.focus();
@@ -72,6 +83,7 @@ export default function App() {
       const updated = await summarizeNote(note.id);
       // Replace just this note in the list
       setNotes((prev) => prev.map((n) => (n.id === updated.id ? updated : n)));
+      loadDeadlines();
       setStatus(`Key points ready for "${note.title}".`);
     } catch (err) {
       setStatus(`Could not summarize. ${(err as Error).message}`);
@@ -108,10 +120,11 @@ export default function App() {
             handleSave({ title: `Lecture on ${new Date().toLocaleDateString()}`, course: "General", transcript: text })
           }
         />
-
+        <UpcomingDeadlines deadlines={deadlines} />
         <section className="notes" aria-labelledby="notes-heading">
           <div className="notes-top">
-            <h2 id="notes-heading" ref={notesHeading} tabIndex={-1}>My notes</h2>            <form role="search" className="search" onSubmit={(e) => { e.preventDefault(); loadNotes(search.trim()); }}>
+            <h2 id="notes-heading" ref={notesHeading} tabIndex={-1}>My notes</h2>            
+            <form role="search" className="search" onSubmit={(e) => { e.preventDefault(); loadNotes(search.trim()); }}>
               <label htmlFor="search" className="visually-hidden">Search notes</label>
               <input id="search" type="search" placeholder="Search your notes" value={search}
                 onChange={(e) => setSearch(e.target.value)} />
@@ -131,7 +144,8 @@ export default function App() {
 
           <NoteForm onSave={handleSave} />
           <NoteList notes={visibleNotes} onDelete={handleDelete} onSummarize={handleSummarize}
-            summarizingId={summarizingId} />        </section>
+            summarizingId={summarizingId} />       
+             </section>
       </main>
        {pendingDelete && (
         <div className="undo-bar" role="status">

@@ -7,6 +7,7 @@ import DisplaySettings from "../components/DisplaySettings";
 import LiveCaptions from "../components/LiveCaptions";
 import NoteForm from "../components/NoteForm";
 import NoteList from "../components/NoteList";
+import UpcomingDeadlines from "../components/UpcomingDeadlines";
 
 const sampleNote: Note = {
   id: 1,
@@ -67,5 +68,17 @@ describe("screen reader and keyboard behavior", () => {
 
     expect(button).toHaveAttribute("aria-pressed", "true");
     expect(onStatus).toHaveBeenCalledWith("High contrast on.");
+  });
+});
+describe("upcoming deadlines", () => {
+  it("has no accessibility violations and uses a real heading and list", async () => {
+    const { container } = render(
+      <UpcomingDeadlines
+        deadlines={[{ id: 1, note_id: 1, title: "Exam 2", due_date: "2099-01-08", course: "CIIC 4020" }]}
+      />
+    );
+    expect(await axe(container)).toHaveNoViolations();
+    expect(screen.getByRole("heading", { name: "Coming up" })).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
   });
 });
