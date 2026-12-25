@@ -22,8 +22,7 @@ async def transcribe_clip(
     
     try:
         text = transcriber.transcribe(data, audio.filename or "clip.webm")
-    except Exception:
+    except Exception as err:
+        print("Transcription error:", repr(err))
         raise HTTPException(status_code=502, detail="Transcription service failed. Try again.")
     return {"text": text}
-
-

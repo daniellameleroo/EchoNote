@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { createNote, deleteNote, getNotes, type Note, type NoteInput } from "./api";
 import NoteForm from "./components/NoteForm";
 import NoteList from "./components/NoteList";
+import LiveCaptions from "./components/LiveCaptions";
+
 
 export default function App() {
   const [notes, setNotes] = useState<Note[]>([]);
@@ -41,6 +43,16 @@ export default function App() {
       </header>
 
       <main id="main">
+        <LiveCaptions
+          onStatus={setStatus}
+          onSaveAsNote={(text) =>
+            handleSave({
+              title: `Lecture ${new Date().toLocaleDateString()}`,
+              course: "General",
+              transcript: text,
+            })
+          }
+        />
         <NoteForm onSave={handleSave} />
 
         <section aria-labelledby="notes-heading">
