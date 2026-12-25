@@ -1,0 +1,77 @@
+:root {
+  --bg: #ffffff;
+  --text: #1a1a1a;
+  --muted: #555555;
+  --accent: #0b5cad;
+  --border: #c4c4c4;
+  --card: #f6f7f9;
+  --font-scale: 1;
+}
+
+body.high-contrast {
+  --bg: #000000;
+  --text: #ffffff;
+  --muted: #e0e0e0;
+  --accent: #ffd400;
+  --border: #ffffff;
+  --card: #111111;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: calc(1.125rem * var(--font-scale));
+  line-height: 1.6;
+}
+
+header, main { max-width: 48rem; margin: 0 auto; padding: 1rem 1.25rem; }
+h1 { margin-bottom: 0; }
+.tagline { color: var(--muted); margin-top: 0.25rem; }
+
+.skip-link { position: absolute; left: -999px; }
+.skip-link:focus { left: 1rem; top: 1rem; background: var(--accent); color: var(--bg); padding: 0.5rem 1rem; }
+
+label { display: block; font-weight: 600; margin-top: 0.75rem; }
+input, textarea {
+  width: 100%;
+  padding: 0.6rem;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 2px solid var(--border);
+  border-radius: 6px;
+}
+
+button {
+  margin-top: 0.75rem;
+  padding: 0.55rem 1rem;
+  font: inherit;
+  font-weight: 600;
+  color: var(--bg);
+  background: var(--accent);
+  border: 2px solid var(--accent);
+  border-radius: 6px;
+  cursor: pointer;
+}
+button.secondary { background: transparent; color: var(--accent); }
+
+/* Clear focus outline for keyboard users (WCAG 2.4.7). */
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+.display-controls button { margin-right: 0.25rem; }
+
+.notes { list-style: none; padding: 0; }
+.notes li {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1rem;
+  margin-bottom: 0.75rem;
+}
+.notes h3 { margin: 0; }
+.notes .meta { color: var(--muted); font-size: 0.9em; margin: 0.25rem 0 0.5rem; }
+.status { font-weight: 600; min-height: 1.6em; }
